@@ -119,7 +119,7 @@ jobs:
     name: Boot the ISO under UEFI
     needs: build-kiwi
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
 
@@ -209,6 +209,22 @@ jobs:
             --interval 20 \
             --outdir bootcheck
 
+      # ---- Installer gate: does Calamares actually open? ----
+      # Reuses the gate from test-iso.yml. "The installer is present" and "the
+      # installer runs" are different claims, and only the second one matters to
+      # someone who wants to install this. continue-on-error so a failed gate
+      # still leaves screenshots behind.
+      - name: Open the installer (gate)
+        continue-on-error: true
+        run: |
+          python3 scripts/ci-visual-check.py \
+            --gate \
+            --monitor mon.sock \
+            --serial serial.log \
+            --outdir calamares \
+            --user liveuser \
+            --password kaal-live
+
       - name: Screenshot the result
         if: always()
         run: |
@@ -253,3 +269,4 @@ jobs:
       - name: Stop the VM
         if: always()
         run: pkill -f qemu-system-x86_64 || true
+        

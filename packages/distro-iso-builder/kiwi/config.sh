@@ -211,3 +211,10 @@ rm -rf /var/cache/dnf/* /var/tmp/* /tmp/* 2>/dev/null || true
 truncate -s 0 /var/log/*.log 2>/dev/null || true
 
 echo "== KAAL OS: customisation complete =="
+# ---- 5c. Installer display --------------------------------------------------
+# The boot test launches Calamares with DISPLAY=:0, which only exists on an X11
+# session. Fedora's KDE session is Wayland by default, so the launch failed
+# silently and the screen never changed. Calamares is a Qt app best tested on
+# X11, and for a live installer medium X11 is the safer default anyway.
+mkdir -p /etc/sddm.conf.d
+printf '[General]\nDisplayServer=x11\n' > /etc/sddm.conf.d/10-kaal-x11.conf

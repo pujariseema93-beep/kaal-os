@@ -163,6 +163,48 @@ systemctl enable NetworkManager 2>/dev/null || true
 systemctl enable sddm 2>/dev/null || true
 systemctl set-default graphical.target 2>/dev/null || true
 
+# ---- 5b. Installer launcher ------------------------------------------------
+# The boot test drives the installer by typing a command into a text console.
+# The obvious command (DISPLAY=:0 calamares) only works on an X11 session, and
+# Fedora's KDE session is Wayland by default — so it fails with "could not
+# connect to display :0" and the screen never changes. This wrapper tries the
+# session that is actually running, and says what it tried if neither works.
+cat > /usr/local/bin/kaal-launch-installer <<'LAUNCHER'
+#!/bin/bash
+# Launch Calamares on whichever display server the live session is using.
+set -u
+uid=$(id -u liveuser 2>/dev/null || echo 1000)
+run_dir=/run/user/$uid
+
+log=/tmp/kaal-calamares.log
+: > "$log"
+
+try() { echo "+ $*" >> "$log"; "$@" >> "$log" 2>&1; }
+
+# 1. Wayland, if a socket is there (KDE Plasma on Fedora defaults to this)
+for wd in "${WAYLAND_DISPLAY:-}" wayland-0 wayland-1; do
+    [ -n "${wd:-}" ] || continue
+    if [ -S "$run_dir/$wd" ]; then
+        echo "trying Wayland ($wd)" >> "$log"
+        if try env WAYLAND_DISPLAY="$wd" XDG_RUNTIME_DIR="$run_dir" \
+               QT_QPA_PLATFORM=wayland calamares; then exit 0; fi
+    fi
+done
+
+# 2. X11 / XWayland
+for d in :0 :1; do
+    if [ -S "/tmp/.X11-unix/X${d#:}" ]; then
+        echo "trying X ($d)" >> "$log"
+        if try env DISPLAY="$d" XAUTHORITY="/home/liveuser/.Xauthority" calamares; then exit 0; fi
+    fi
+done
+
+echo "no display could start calamares; see $log" >> "$log"
+cat "$log" >&2
+exit 1
+LAUNCHER
+chmod 0755 /usr/local/bin/kaal-launch-installer
+
 # ---- 6. Cleanup -------------------------------------------------------------
 dnf clean all 2>/dev/null || true
 rm -rf /var/cache/dnf/* /var/tmp/* /tmp/* 2>/dev/null || true

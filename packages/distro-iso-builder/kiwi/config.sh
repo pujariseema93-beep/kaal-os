@@ -218,6 +218,7 @@ echo "== KAAL OS: customisation complete =="
 # X11, and for a live installer medium X11 is the safer default anyway.
 mkdir -p /etc/sddm.conf.d
 printf '[General]\nDisplayServer=x11\n' > /etc/sddm.conf.d/10-kaal-x11.conf
-dnf install -y xcb-util-cursor
-printf '#!/bin/bash\nexec env DISPLAY=:0 XAUTHORITY=/home/liveuser/.Xauthority /usr/bin/calamares "$@"\n' > /usr/local/bin/calamares
-chmod 755 /usr/local/bin/calamares
+for pid in $(pgrep -u liveuser); do
+    v=$(tr '\0' '\n' < "/proc/$pid/environ" | grep '^XAUTHORITY=' | cut -d= -f2-)
+    [ -n "$v" ] && [ -f "$v" ] && { echo "$v"; return; }
+done

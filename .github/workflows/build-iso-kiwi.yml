@@ -152,8 +152,8 @@ jobs:
           # ovmf-amdsev and ovmf-inteltdx, and /usr/share/OVMF/OVMF_VARS.fd is gone.
           # Hardcoding a firmware path a distribution is free to move is the bug;
           # discover it, and say what was found if discovery fails.
-          CODE=$(find /usr/share -name 'OVMF_CODE*.fd' 2>/dev/null | head -1)
-          VARS=$(find /usr/share -name 'OVMF_VARS*.fd' 2>/dev/null | head -1)
+           CODE=$(find /usr/share -name 'OVMF_CODE*.fd'! -name '*secboot*'! -name '*.ms.*' 2>/dev/null | head -1)
+           VARS=$(find /usr/share -name 'OVMF_VARS*.fd'! -name '*snakeoil*'! -name '*.ms.*' 2>/dev/null | head -1)
           echo "OVMF_CODE=$CODE"
           echo "OVMF_VARS=$VARS"
           if [ -z "$CODE" ] || [ -z "$VARS" ]; then
@@ -274,5 +274,4 @@ jobs:
       - name: Stop the VM
         if: always()
         run: pkill -f qemu-system-x86_64 || true
-
-        
+ 

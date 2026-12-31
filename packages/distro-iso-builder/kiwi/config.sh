@@ -218,7 +218,18 @@ echo "== KAAL OS: customisation complete =="
 # X11, and for a live installer medium X11 is the safer default anyway.
 mkdir -p /etc/sddm.conf.d
 printf '[General]\nDisplayServer=x11\n' > /etc/sddm.conf.d/10-kaal-x11.conf
-for pid in $(pgrep -u liveuser); do
-    v=$(tr '\0' '\n' < "/proc/$pid/environ" | grep '^XAUTHORITY=' | cut -d= -f2-)
-    [ -n "$v" ] && [ -f "$v" ] && { echo "$v"; return; }
-done
+# Put the X cookie where the installer launcher expects it, and permit local
+# connections, once the graphical session is up. This must run at BOOT, not at
+# build time — the cookie does not exist inside the build chroot.
+cat > /etc/systemd/system/kaal-xauth.service <<'KAALX'
+[Unit]
+Description=Make the X cookie available to the installer launcher
+After=sddm.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for f in /run/sddm/xauth_* /var/run/sddm/xauth_* /run/user/1000/xauth_*; do if [ -f "$f" ]; then cp "$f" /home/liveuser/.Xauthority; chown liveuser /home/liveuser/.Xauthority; DISPLAY=:0 XAUTHORITY="$f" xhost +local: >/dev/null 2>&1 || true; echo "cookie: $f" > /tmp/kaal-xauth.log; exit 0; fi; done; echo "no cookie found" > /tmp/kaal-xauth.log'
+[Install]
+WantedBy=graphical.target
+KAALX
+systemctl enable kaal-xauth.service

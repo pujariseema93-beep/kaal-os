@@ -303,8 +303,8 @@ jobs:
           # a serial log that can never appear.
           # Ubuntu 26.04 moved the firmware: /usr/share/OVMF/OVMF_VARS.fd no
           # longer exists. Discover it rather than assume a path.
-          OVMF_CODE=$(find /usr/share -name 'OVMF_CODE*.fd' 2>/dev/null | head -1)
-          OVMF_VARS=$(find /usr/share -name 'OVMF_VARS*.fd' 2>/dev/null | head -1)
+                    OVMF_CODE=$(find /usr/share -name 'OVMF_CODE*.fd' ! -name '*secboot*' ! -name '*.ms.*' 2>/dev/null | head -1)
+                    OVMF_VARS=$(find /usr/share -name 'OVMF_VARS*.fd' ! -name '*snakeoil*' ! -name '*.ms.*' 2>/dev/null | head -1)
           echo "OVMF_CODE=$OVMF_CODE"; echo "OVMF_VARS=$OVMF_VARS"
           [ -n "$OVMF_CODE" ] && [ -n "$OVMF_VARS" ] || {
             echo "::error::no OVMF firmware found"; find /usr/share -iname '*ovmf*' | head -20; exit 1; }
